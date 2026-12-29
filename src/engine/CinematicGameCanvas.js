@@ -466,6 +466,25 @@ export class CinematicGameCanvas {
     });
   }
 
+  /** Show golden ripple decal and crisp unblurred banner when borrowing shields ("سلفني شكراً"). */
+  triggerBorrowFX(count = 1) {
+    this.projectiles = [];
+    this.player.poweredDown = 0;
+    this.player.invuln = 1.2;
+    this._emitRing(this.player.x, this.player.y, 14, 150, '#ffd166', 0.72);
+    this._addDecal(this.player.x, this.player.y + 34, 130, '#ffd166', 'duaRune', 2.8);
+    this._emitContactParticles(this.player.x, this.player.y, 'spark', 28, '#ffd166');
+    this.floaters.push({
+      x: this.width * 0.5,
+      y: this.height * 0.44,
+      text: `📱 سلفني شكراً! +3 دروع (#${count})`,
+      color: '#ffe599',
+      life: 1.7,
+      vy: -32,
+      scale: 1.16,
+    });
+  }
+
   getActiveStatus() {
     return {
       freezeTimer: this.freezeTimer,

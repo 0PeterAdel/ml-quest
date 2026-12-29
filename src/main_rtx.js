@@ -33,6 +33,10 @@ function boot() {
       if (res.duaRescued) sound.playVictory();
       else if (res.basmaga?.blocked) sound.playRelicPick();
       else sound.playShieldHit();
+      if (!res.duaRescued && manager.activeRun.hp <= 0) {
+        hud.triggerDefeatScreen();
+        return res;
+      }
       hud.refreshHudBar();
       return res;
     },

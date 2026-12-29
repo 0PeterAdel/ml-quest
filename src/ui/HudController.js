@@ -354,6 +354,34 @@ export class HudController {
     if (this.view === 'battle') this.render();
   }
 
+  triggerDefeatScreen() {
+    const step = this.manager.advanceEncounter();
+    if (step.done) {
+      this.debriefData = step;
+      this.view = 'debrief';
+      this.engine.setMode('overworld');
+      this.sound.playDefeat();
+      this.render();
+    }
+  }
+
+  borrowShieldsAndContinue() {
+    const res = this.manager.borrowShields(3);
+    if (!res) return;
+    this.sound.playRelicPick();
+    this.debriefData = null;
+    this.view = 'battle';
+    this.engine.syncPlayerStats({
+      hp: res.hp,
+      combo: this.manager.activeRun.combo,
+      overdrive: this.manager.activeRun.overdrive,
+    });
+    this._prepareEncounter();
+    if (typeof this.engine.triggerBorrowFX === 'function') {
+      this.engine.triggerBorrowFX(res.borrowedCount);
+    }
+  }
+
   pickOption(origIdx) {
     if (this.lastOutcome) return;
     const enc = this.manager.getCurrentEncounter();
@@ -1036,12 +1064,27 @@ export class HudController {
             <div class="summary-stat"><strong style="color:var(--violet);">${d.shards}</strong><span>Shards Collected</span></div>
           </div>
 
+          ${
+            !d.victory
+              ? `
+                <div style="margin:14px 0;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,209,102,0.55);background:rgba(56,40,14,0.45);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                  <div class="ar-text" style="color:#fff2cc;font-size:15px;">
+                    <strong>خلصت المحاولات؟</strong> تقدر تستلف دروع من غير حد وتكمّل من مكانك، أو تعيد الجولة من الأول.
+                    ${run.borrowedCount > 0 ? `<br><small style="color:#ffe299;">تم الاستلاف ${run.borrowedCount} مرة — كمّل المذاكرة!</small>` : ''}
+                  </div>
+                  <button class="btn btn-gold" data-act="borrow-shields">📱 <span class="ar-text">سلفني شكراً (+3 دروع وكمّل)</span></button>
+                </div>
+              `
+              : ''
+          }
+
           ${draftHtml}
 
           <div class="anchor-actions" style="justify-content:space-between;margin-top:20px;">
             <button class="btn" data-act="overworld">← Sector Map</button>
             ${this._renderCreatorSignature('Made by Mr. Peter')}
             <div class="hud-group">
+              ${!d.victory ? `<button class="btn" data-act="restart-run">↻ <span class="ar-text">إعادة من الأول</span></button>` : ''}
               ${d.missedIds.length ? `<button class="btn btn-danger" data-act="retry-missed">↻ Retry ${d.missedIds.length} Missed</button>` : ''}
               <button class="btn btn-primary" data-act="start:${recNext}">▶ Next Sector</button>
             </div>
@@ -1148,6 +1191,8 @@ export class HudController {
         else if (act === 'reveal-written') this.revealWritten();
         else if (act === 'submit-pt') this.submitPlayTennis();
         else if (act === 'next') this.nextEncounter();
+        else if (act === 'borrow-shields') this.borrowShieldsAndContinue();
+        else if (act === 'restart-run' && this.manager.activeRun) this.startMode(this.manager.activeRun.modeId);
         else if (act === 'retry-missed' && this.debriefData) this.startMode('retry', this.debriefData.missedIds);
         else if (act.startsWith('start:')) this.startMode(act.slice(6));
         else if (act.startsWith('duel:')) {

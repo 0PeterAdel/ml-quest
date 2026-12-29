@@ -100,9 +100,10 @@ export class HudController {
     }
   }
 
-  _renderFsButton() {
+  _renderFsButton(extraClass = '') {
     const fs = this.isFullscreen();
-    return `<button class="btn btn-sm" data-act="fullscreen" title="Toggle Fullscreen Mode">${fs ? '✕ Exit FS' : '⛶ Fullscreen'}</button>`;
+    const cls = extraClass ? `btn btn-sm ${extraClass}` : 'btn btn-sm';
+    return `<button class="${cls}" data-act="fullscreen" title="Toggle Fullscreen Mode">${fs ? '✕ Exit FS' : '⛶ Fullscreen'}</button>`;
   }
 
   _renderCreatorSignature(label = 'Made by Mr. Peter') {
@@ -119,13 +120,14 @@ export class HudController {
     }
   }
 
-  _renderFxControls() {
+  _renderFxControls(extraClass = '') {
     if (typeof this.engine.toggleColorGrade !== 'function') return '';
     const st = this.engine.getGraphicsStats();
+    const cls = extraClass ? ` ${extraClass}` : '';
     return `
-      <span class="badge badge-cyan" data-fx-badge>${st.activeLayers}-FX · ${st.tier} · ${st.fps} FPS</span>
-      <button class="btn btn-sm" data-act="grade" title="Toggle ACES Color Grade Before/After [G]">
-        🎬 ${st.colorGradeEnabled ? 'Grade: ON' : 'Grade: RAW'} [G]
+      <span class="badge badge-cyan${cls}" data-fx-badge>${st.activeLayers}-FX · ${st.tier} · ${st.fps} FPS</span>
+      <button class="btn btn-sm${cls}" data-act="grade" title="Toggle ACES Color Grade Before/After [G]">
+        🎬 ${st.colorGradeEnabled ? 'Grade: ON' : 'Grade: RAW'}<span class="kbd-hint"> [G]</span>
       </button>
     `;
   }
@@ -530,6 +532,16 @@ export class HudController {
     if (this.codexOpen) html += this._renderCodexModal();
     this.root.innerHTML = html;
     this._bindDomEvents();
+
+    if (this.view === 'battle' && this.phase === 'strike' && (this.lastOutcome || this.writtenRevealed)) {
+      const deck = this.root.querySelector('.strike-deck');
+      if (deck) {
+        deck.scrollTop = deck.scrollHeight;
+        requestAnimationFrame(() => {
+          deck.scrollTop = deck.scrollHeight;
+        });
+      }
+    }
   }
 
   _renderIntro() {
@@ -593,11 +605,11 @@ export class HudController {
           </div>
           <div class="title-stats">
             <span>🔥 Best Combo: <b>${this.manager.save.bestCombo}</b></span>
-            <span>💎 Shards Collected: <b>${this.manager.save.totalShards}</b></span>
+            <span>💎 Shards: <b>${this.manager.save.totalShards}</b></span>
             <span>⭐ Saved: <b>${Object.keys(this.manager.save.stars).length}</b></span>
             <span>${this.manager.save.paceMode === 'turbo' ? '⚡ Turbo Pace' : '🎮 Action Pace'}</span>
-            ${this._renderFxControls()}
-            ${this._renderFsButton()}
+            ${this._renderFxControls('desktop-hud-only')}
+            ${this._renderFsButton('desktop-hud-only')}
             ${this._renderCreatorSignature('Made by Mr. Peter')}
           </div>
         </div>
@@ -656,14 +668,14 @@ export class HudController {
           <div class="top-strip">
             <div class="top-strip-left">
               <button class="btn btn-sm" data-act="title">← Title</button>
-              <strong style="font-size:18px;">CITADEL SECTOR MAP</strong>
+              <strong class="overworld-title">CITADEL SECTOR MAP</strong>
               <span class="badge badge-gold">RANK ${this.manager.getRank()} · ${this.manager.save.xp} XP</span>
               <span class="badge badge-emerald">${counts.mastered}/113 Mastered</span>
               ${counts.fractured ? `<span class="badge badge-crimson">${counts.fractured} Fractured</span>` : ''}
             </div>
             <div class="top-strip-right">
-              ${this._renderFxControls()}
-              ${this._renderFsButton()}
+              ${this._renderFxControls('desktop-hud-only')}
+              ${this._renderFsButton('desktop-hud-only')}
               <button class="btn btn-sm" data-act="pace">${this.manager.save.paceMode === 'turbo' ? '⚡ Turbo' : '🎮 Action'}</button>
               <button class="btn btn-sm" data-act="mute">${this.sound.muted ? '🔇 Muted' : '🔊 SFX'}</button>
               <button class="btn btn-sm" data-act="music">${this.sound.musicEnabled ? '🎵 Synth On' : '🎵 Synth Off'}</button>
@@ -673,8 +685,8 @@ export class HudController {
           </div>
 
           <div class="relic-bar">
-            <span class="badge badge-gold">RELIC LOADOUT (${this.manager.save.relics.length}/4)</span>
-            ${relicHtml}
+            <span class="badge badge-gold relic-bar-label">RELICS (${this.manager.save.relics.length}/4)</span>
+            <div class="relic-scroll">${relicHtml}</div>
           </div>
 
           <section class="campaign-section">
@@ -712,59 +724,49 @@ export class HudController {
 
     const topHud = `
       <div class="battle-hud-top interactive">
-        <div class="hud-group">
+        <div class="hud-group hud-primary">
           <button class="btn btn-sm btn-ghost" data-act="overworld">⏸ Map</button>
-          <strong style="font-size:15px;">${esc(run.meta.title)}</strong>
+          <strong class="hud-title">${esc(run.meta.title)}</strong>
           <span class="badge badge-cyan">Q ${enc.index + 1}/${enc.total}</span>
           ${enc.slot.isEcho ? '<span class="badge badge-violet">👻 ECHO</span>' : ''}
           ${enc.slot.isBoss ? '<span class="badge badge-gold">👑 BOSS</span>' : ''}
         </div>
-        <div class="hud-group">
-          ${run.meta.isExam ? '<span class="badge badge-gold">EXAM MODE</span>' : `<span class="shields" title="Shields">${shieldStr}</span>`}
-          ${run.combo >= 2 ? `<span class="badge badge-gold">🔥 x${run.combo} ${run.combo >= 3 ? 'OVERDRIVE' : ''}</span>` : ''}
+        <div class="hud-group hud-secondary">
+          ${run.meta.isExam ? '<span class="badge badge-gold">EXAM</span>' : `<span class="shields" title="Shields">${shieldStr}</span>`}
+          ${run.combo >= 2 ? `<span class="badge badge-gold">🔥 x${run.combo}${run.combo >= 3 ? '<span class="kbd-hint"> OVERDRIVE</span>' : ''}</span>` : ''}
           <div class="overdrive-wrap">
             <span>⚡</span>
             <div class="overdrive-bar"><span data-od-fill style="width:${Math.round(run.overdrive)}%"></span></div>
             <span data-od-pct>${Math.round(run.overdrive)}%</span>
           </div>
           <button class="btn btn-sm" data-act="pace">${this.manager.save.paceMode === 'turbo' ? '⚡ Turbo' : '🎮 Action'}</button>
-          ${this._renderFxControls()}
-          ${this._renderFsButton()}
-          <button class="btn btn-sm" data-act="mute">${this.sound.muted ? '🔇' : '🔊'}</button>
+          ${this._renderFxControls('desktop-hud-only')}
+          ${this._renderFsButton('desktop-hud-only')}
+          <button class="btn btn-sm" data-act="mute" aria-label="Toggle Sound">${this.sound.muted ? '🔇' : '🔊'}</button>
         </div>
       </div>
     `;
 
-    const pwr = run.powerups || { basmagaCharges: 0, basmagaArmed: false, postponeCharges: 0, duaCharges: 0 };
     const st = typeof this.engine.getActiveStatus === 'function' ? this.engine.getActiveStatus() : { freezeTimer: 0, debuffs: {} };
     const activeDebuffs = [];
-    if (st.freezeTimer > 0) activeDebuffs.push(`<span class="badge badge-cyan ar-text">❄ الوقت متجمّد ${st.freezeTimer.toFixed(1)}s</span>`);
+    if (st.freezeTimer > 0) activeDebuffs.push(`<span class="badge badge-cyan ar-text">❄ متجمّد ${st.freezeTimer.toFixed(1)}s</span>`);
     if (st.debuffs?.coursework > 0) activeDebuffs.push(`<span class="badge badge-gold ar-text">📝 أعمال السنة</span>`);
     if (st.debuffs?.morning10am > 0) activeDebuffs.push(`<span class="badge badge-cyan ar-text">🕙 بطء 10 الصبح</span>`);
     if (st.debuffs?.surpriseQuiz > 0) activeDebuffs.push(`<span class="badge badge-crimson ar-text">⚡ كويز مفاجئ</span>`);
-
-    const actionPowerupRow = `
-      <div class="powerup-strip">
-        <button class="btn btn-sm" data-act="postpone" title="تجميد الوقت والأمواج (غير محدود)">
-          ❄ <span class="ar-text">تأجيل الامتحان</span> [R]
-        </button>
-        ${activeDebuffs.join('')}
-      </div>
-    `;
 
     if (this.phase === 'action') {
       return `
         <div class="screen battle-screen">
           ${topHud}
           <div class="action-dock interactive">
-            ${actionPowerupRow}
-            <div class="mobile-controls">
-              <button class="btn btn-sm" data-act="dash">💨 Dash</button>
-              <button class="btn btn-sm btn-primary" data-act="engage">⚡ Strike</button>
-            </div>
+            ${activeDebuffs.length ? `<div class="debuff-strip">${activeDebuffs.join('')}</div>` : ''}
             <div class="action-pill">
               <span class="action-hint"><b>WASD / Drag</b> Dodge · <b>Space</b> Dash · <b>Click Enemy or [E]</b> Strike</span>
-              <button class="btn btn-primary" data-act="engage">⚡ SYNAPSE STRIKE [E]</button>
+              <button class="btn btn-sm action-freeze-btn" data-act="postpone" title="تجميد الوقت والأمواج (غير محدود)">
+                ❄ <span class="ar-text">تأجيل</span><span class="kbd-hint"> [R]</span>
+              </button>
+              <button class="btn btn-sm mobile-dash-btn" data-act="dash">💨 Dash</button>
+              <button class="btn btn-primary action-strike-btn" data-act="engage">⚡ <span class="strike-btn-full">SYNAPSE </span>STRIKE<span class="kbd-hint"> [E]</span></button>
             </div>
           </div>
         </div>
@@ -772,7 +774,7 @@ export class HudController {
     }
 
     return `
-      <div class="screen battle-screen">
+      <div class="screen battle-screen battle-screen--strike">
         ${topHud}
         <div class="strike-wrap interactive">
           ${this._renderStrikeDeck(enc, run)}
@@ -812,21 +814,21 @@ export class HudController {
     const feedbackHtml = this.lastOutcome ? this._renderAnchor(q, this.lastOutcome, run) : '';
 
     return `
-      <div class="strike-deck ${enc.slot.isEcho ? 'echo-mode' : ''}">
+      <div class="strike-deck ${enc.slot.isEcho ? 'echo-mode' : ''} ${this.lastOutcome ? 'strike-deck--answered' : ''}">
         <div class="strike-meta">
-          <div class="hud-group">
+          <div class="hud-group strike-badges">
             <span class="badge badge-cyan">${esc(q.topicName)}</span>
             <span class="badge">${esc(typeLabel)}</span>
             ${q.isHighYield ? `<span class="badge badge-gold">🔥 ${q.papers} EXAMS</span>` : ''}
-            ${enc.slot.isEcho ? '<span class="badge badge-violet">👻 REVENGE ECHO · REDEMPTION</span>' : ''}
+            ${enc.slot.isEcho ? '<span class="badge badge-violet">👻 ECHO</span>' : ''}
           </div>
           <div class="strike-tools">
-            ${showFilterBtn ? `<button class="btn btn-sm" data-act="filter50" title="حادي بادي: يحذف اختيارين غلط">⚡ <span class="ar-text">حادي بادي</span> (${run.charges.filter50}) [F]</button>` : ''}
-            <button class="btn btn-sm" data-act="postpone" title="تجميد الوقت والأمواج (غير محدود)">❄ <span class="ar-text">تأجيل الامتحان</span> [R]</button>
-            ${showHintBtn ? `<button class="btn btn-sm btn-gold" data-act="hint" title="Hint via البصمجة">🎲 <span class="ar-text">البصمجة · تلميح</span> (${run.charges.hintScan}) [H]</button>` : ''}
-            ${!this.lastOutcome ? `<button class="btn btn-sm btn-surrender" data-act="dua" ${pwr.duaCharges <= 0 ? 'disabled' : ''} title="Auto-rescues on lethal hit or click for shield restore">🤲 <span class="ar-text">دعاء الوالدين</span> (${pwr.duaCharges})</button>` : ''}
-            ${!this.lastOutcome ? `<button class="btn btn-sm btn-surrender ${enc.slot.hintUsed ? 'highlighted' : ''}" data-act="surrender" title="Give up on this question (0 XP) and reveal the answer">🏳 Reveal (0 XP)</button>` : ''}
-            <button class="btn btn-sm" data-act="star">${isStarred ? '★ Saved' : '☆ Save'} [S]</button>
+            ${showFilterBtn ? `<button class="btn btn-sm" data-act="filter50" title="حادي بادي: يحذف اختيارين غلط">⚡ <span class="ar-text">حادي بادي</span> (${run.charges.filter50})<span class="kbd-hint"> [F]</span></button>` : ''}
+            ${!this.lastOutcome ? `<button class="btn btn-sm" data-act="postpone" title="تجميد الوقت والأمواج (غير محدود)">❄ <span class="ar-text">تأجيل</span><span class="kbd-hint"> [R]</span></button>` : ''}
+            ${showHintBtn ? `<button class="btn btn-sm btn-gold" data-act="hint" title="Hint via البصمجة">🎲 <span class="ar-text">تلميح</span> (${run.charges.hintScan})<span class="kbd-hint"> [H]</span></button>` : ''}
+            ${!this.lastOutcome ? `<button class="btn btn-sm btn-surrender" data-act="dua" ${pwr.duaCharges <= 0 ? 'disabled' : ''} title="Auto-rescues on lethal hit or click for shield restore">🤲 <span class="ar-text">دعاء</span> (${pwr.duaCharges})</button>` : ''}
+            ${!this.lastOutcome ? `<button class="btn btn-sm btn-surrender ${enc.slot.hintUsed ? 'highlighted' : ''}" data-act="surrender" title="Give up on this question (0 XP) and reveal the answer">🏳 Reveal</button>` : ''}
+            <button class="btn btn-sm" data-act="star">${isStarred ? '★ Saved' : '☆ Save'}<span class="kbd-hint"> [S]</span></button>
           </div>
         </div>
         <h2 class="q-stem">${esc(q.q)}</h2>
@@ -840,7 +842,7 @@ export class HudController {
   _renderOptionsBody(enc) {
     const q = enc.question;
     const locked = Boolean(this.lastOutcome);
-    const colsClass = q.o.length === 2 ? 'options-grid' : 'options-grid';
+    const colsClass = q.o.length === 2 ? 'options-grid options-grid--tf' : 'options-grid';
 
     const opts = enc.slot.optionOrder
       .map((origIdx, displayIdx) => {
@@ -877,7 +879,7 @@ export class HudController {
           <div class="multi-confirm-row">
             <span class="badge">${this.selectedOrig.length} / ${q.k.length} selected</span>
             <button class="btn btn-primary" data-act="submit-multi" ${this.selectedOrig.length === q.k.length ? '' : 'disabled'}>
-              ⚡ FIRE STRIKE [Enter]
+              ⚡ FIRE STRIKE<span class="kbd-hint"> [Enter]</span>
             </button>
           </div>
         `
@@ -898,15 +900,15 @@ export class HudController {
       >${esc(this.writtenDraft)}</textarea>
       ${
         !rev
-          ? `<div class="multi-confirm-row"><button class="btn btn-primary" data-act="reveal-written">👁 Reveal Model Answer [Enter]</button></div>`
+          ? `<div class="multi-confirm-row"><button class="btn btn-primary" data-act="reveal-written">👁 Reveal Model Answer<span class="kbd-hint"> [Enter]</span></button></div>`
           : !this.lastOutcome
             ? `
               <div class="anchor-panel" style="border-color:rgba(56,232,255,0.5);background:rgba(14,28,58,0.92);">
                 <p class="anchor-steps">${esc(q.steps)}</p>
                 <p class="anchor-ar ar-text">${esc(q.ex)}</p>
                 <div class="anchor-actions">
-                  <button class="btn btn-danger" data-act="written-grade:0">✕ Need Review (Spawn Echo)</button>
-                  <button class="btn btn-primary" data-act="written-grade:1">✓ Got It Right (Strike!)</button>
+                  <button class="btn btn-danger" data-act="written-grade:0">✕ Need Review</button>
+                  <button class="btn btn-primary" data-act="written-grade:1">✓ Got It Right!</button>
                 </div>
               </div>
             `
@@ -922,10 +924,12 @@ export class HudController {
     ).join('');
 
     return `
-      <table class="pt-table">
-        <thead><tr><th>Feature Count</th><th>Yes</th><th>No</th></tr></thead>
-        <tbody>${rows}</tbody>
-      </table>
+      <div class="pt-table-wrap">
+        <table class="pt-table">
+          <thead><tr><th>Feature Count</th><th>Yes</th><th>No</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
       <div class="pt-grid">
         <div class="field">
           <label for="pt-yes">Score (Yes)</label>
@@ -960,14 +964,14 @@ export class HudController {
 
     const isExamHidden = run.meta.isExam && !outcome.ok && false; // show instant learning feedback in anchor
     const headline = outcome.surrendered
-      ? `SURRENDERED · 0 XP${outcome.echoInjected ? ' · REVENGE ECHO QUEUED' : ''}`
+      ? `SURRENDERED · 0 XP${outcome.echoInjected ? ' · ECHO QUEUED' : ''}`
       : outcome.basmaga?.blocked
         ? `🎲 البصمجة أنقذتك! SHIELD SAVED · +10 XP`
         : outcome.duaRescued
           ? `🤲 دعاء الوالدين أنقذك! SHIELDS RESTORED`
           : outcome.ok
             ? `${outcome.isEcho ? 'ECHO BANISHED!' : outcome.isBoss ? 'BOSS SHATTERED!' : 'DIRECT HIT!'} · +${outcome.points} XP${outcome.isCrit ? ' · CRIT!' : ''}${outcome.shieldGained ? ' · +1 SHIELD!' : ''}`
-            : `SHIELD DAMAGED${outcome.basmaga?.triggered ? ' (البصمجة فرقعت!)' : ''}${outcome.echoInjected ? ' · REVENGE ECHO QUEUED!' : ''}`;
+            : `SHIELD DAMAGED${outcome.basmaga?.triggered ? ' (البصمجة فرقعت!)' : ''}${outcome.echoInjected ? ' · ECHO QUEUED!' : ''}`;
 
     return `
       <div class="anchor-panel ${outcome.ok ? '' : 'miss'}" aria-live="polite">
@@ -980,7 +984,7 @@ export class HudController {
         ${q.ex ? `<p class="anchor-ar ar-text">🧠 ${esc(q.ex)}</p>` : ''}
         <div class="anchor-actions">
           <button class="btn btn-primary" data-act="next">
-            ${run.pos + 1 >= run.queue.length || (!run.meta.isExam && run.hp <= 0) ? '🏁 View Mission Report [Enter]' : 'NEXT ENCOUNTER [Enter] →'}
+            ${run.pos + 1 >= run.queue.length || (!run.meta.isExam && run.hp <= 0) ? '🏁 Mission Report' : 'NEXT ENCOUNTER →'}<span class="kbd-hint"> [Enter]</span>
           </button>
         </div>
       </div>
@@ -1021,12 +1025,12 @@ export class HudController {
     return `
       <div class="modal-overlay">
         <div class="modal-card">
-          <div class="modal-head">
+          <div class="modal-head debrief-head">
             <div>
               <span class="badge ${d.victory ? 'badge-emerald' : 'badge-crimson'}">${d.victory ? 'SECTOR CLEARED' : 'SHIELDS DEPLETED'}</span>
               <h2 style="margin-top:8px;">${esc(run.meta.title)} — ${d.victory ? 'Victory!' : 'Regroup & Retry'}</h2>
             </div>
-            <div style="font-size:28px;color:var(--gold);letter-spacing:3px;">${starsStr}</div>
+            <div class="debrief-stars">${starsStr}</div>
           </div>
 
           <div class="summary-grid">
@@ -1038,10 +1042,10 @@ export class HudController {
 
           ${draftHtml}
 
-          <div class="anchor-actions" style="justify-content:space-between;margin-top:20px;">
+          <div class="anchor-actions debrief-actions">
             <button class="btn" data-act="overworld">← Sector Map</button>
             ${this._renderCreatorSignature('Made by Mr. Peter')}
-            <div class="hud-group">
+            <div class="hud-group debrief-cta-group">
               ${d.missedIds.length ? `<button class="btn btn-danger" data-act="retry-missed">↻ Retry ${d.missedIds.length} Missed</button>` : ''}
               <button class="btn btn-primary" data-act="start:${recNext}">▶ Next Sector</button>
             </div>
@@ -1084,7 +1088,7 @@ export class HudController {
           <details class="codex-item">
             <summary>
               <span class="badge ${stColor}">#${q.id + 1}</span>
-              <span style="flex:1;">${esc(q.q)}</span>
+              <span class="codex-q-text">${esc(q.q)}</span>
               ${q.isHighYield ? `<span class="badge badge-gold">${q.papers}x</span>` : ''}
             </summary>
             <div class="codex-body">
@@ -1102,17 +1106,19 @@ export class HudController {
         <div class="modal-card wide" onclick="event.stopPropagation()">
           <div class="modal-head">
             <h2>📖 Neural Codex (${filtered.length} / 113)</h2>
-            <button class="btn btn-sm" data-act="close-codex">✕ Close [Esc]</button>
+            <button class="btn btn-sm" data-act="close-codex">✕ Close<span class="kbd-hint"> [Esc]</span></button>
           </div>
           <div class="codex-controls">
-            <input class="input" id="codex-search" placeholder="Search questions, topics, sigmoid, Bayes..." value="${esc(this.codexQuery)}" />
-            <select class="input" id="codex-topic" style="max-width:220px;">${topicOpts}</select>
-            <select class="input" id="codex-filter" style="max-width:170px;">
-              <option value="all" ${this.codexFilter === 'all' ? 'selected' : ''}>All Status</option>
-              <option value="high" ${this.codexFilter === 'high' ? 'selected' : ''}>High Yield (3+)</option>
-              <option value="fractured" ${this.codexFilter === 'fractured' ? 'selected' : ''}>Fractured</option>
-              <option value="starred" ${this.codexFilter === 'starred' ? 'selected' : ''}>Saved ★</option>
-            </select>
+            <input class="input codex-search-input" id="codex-search" placeholder="Search questions, topics, sigmoid, Bayes..." value="${esc(this.codexQuery)}" />
+            <div class="codex-selects">
+              <select class="input codex-select-topic" id="codex-topic">${topicOpts}</select>
+              <select class="input codex-select-filter" id="codex-filter">
+                <option value="all" ${this.codexFilter === 'all' ? 'selected' : ''}>All Status</option>
+                <option value="high" ${this.codexFilter === 'high' ? 'selected' : ''}>High Yield (3+)</option>
+                <option value="fractured" ${this.codexFilter === 'fractured' ? 'selected' : ''}>Fractured</option>
+                <option value="starred" ${this.codexFilter === 'starred' ? 'selected' : ''}>Saved ★</option>
+              </select>
+            </div>
           </div>
           <div class="codex-list">${items || '<p style="color:var(--muted);">No matching questions.</p>'}</div>
         </div>

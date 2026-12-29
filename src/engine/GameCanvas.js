@@ -130,6 +130,7 @@ export class GameCanvas {
     this.canvas.addEventListener('pointerdown', this._pointerDownHandler);
     window.addEventListener('pointermove', this._pointerMoveHandler);
     window.addEventListener('pointerup', this._pointerUpHandler);
+    window.addEventListener('pointercancel', this._pointerUpHandler);
   }
 
   destroy() {
@@ -140,6 +141,7 @@ export class GameCanvas {
     this.canvas.removeEventListener('pointerdown', this._pointerDownHandler);
     window.removeEventListener('pointermove', this._pointerMoveHandler);
     window.removeEventListener('pointerup', this._pointerUpHandler);
+    window.removeEventListener('pointercancel', this._pointerUpHandler);
   }
 
   resize() {

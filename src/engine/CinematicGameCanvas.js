@@ -263,6 +263,7 @@ export class CinematicGameCanvas {
     this.displayCanvas.addEventListener('pointerdown', this._pointerDownHandler);
     window.addEventListener('pointermove', this._pointerMoveHandler);
     window.addEventListener('pointerup', this._pointerUpHandler);
+    window.addEventListener('pointercancel', this._pointerUpHandler);
   }
 
   destroy() {
@@ -273,6 +274,30 @@ export class CinematicGameCanvas {
     this.displayCanvas.removeEventListener('pointerdown', this._pointerDownHandler);
     window.removeEventListener('pointermove', this._pointerMoveHandler);
     window.removeEventListener('pointerup', this._pointerUpHandler);
+    window.removeEventListener('pointercancel', this._pointerUpHandler);
+  }
+
+  _getMobileScale() {
+    if (this.width < 480 || this.height < 460) return 0.78;
+    if (this.width < 768) return 0.88;
+    return 1.0;
+  }
+
+  _getStrikeAnchorY() {
+    if (this.height <= 500) return Math.max(84, this.height * 0.26);
+    if (this.width <= 768) return Math.max(132, Math.min(this.height * 0.23, 185));
+    return Math.max(this.horizonY + 54, this.height * 0.27 + 106);
+  }
+
+  _getActionBounds() {
+    const compact = this.width <= 768 || this.height <= 500;
+    const sidePad = this.width < 480 ? 36 : 56;
+    const topBound = compact
+      ? Math.max(this.height <= 500 ? 78 : 112, this.horizonY + 18)
+      : this.horizonY + 54;
+    const bottomPad = compact ? 96 : 130;
+    const bottomBound = Math.max(topBound + 72, this.height - bottomPad);
+    return { sidePad, topBound, bottomBound };
   }
 
   resize() {
@@ -280,7 +305,7 @@ export class CinematicGameCanvas {
     const rect = this.displayCanvas.getBoundingClientRect();
     this.width = Math.max(320, rect.width || window.innerWidth);
     this.height = Math.max(320, rect.height || window.innerHeight);
-    this.horizonY = Math.round(this.height * 0.44);
+    this.horizonY = Math.round(this.height * (this.width <= 768 && this.height > 500 ? 0.36 : 0.44));
     this.dpr = Math.min(tier.dprCap, window.devicePixelRatio || 1);
 
     const bw = Math.floor(this.width * this.dpr);
@@ -316,7 +341,7 @@ export class CinematicGameCanvas {
       this.player.x = -80;
       this.player.y = this.height * 0.56;
       this.player.facing = 1;
-      this.enemy.x = this.width * 0.86;
+      this.enemy.x = this.width * 0.84;
       this.enemy.y = this.height * 0.48;
       this.enemy.baseY = this.enemy.y;
       this.enemy.facing = -1;
@@ -329,18 +354,21 @@ export class CinematicGameCanvas {
       this.enemy.baseY = this.enemy.y;
       this.enemy.facing = -1;
     } else if (this.mode === 'strike') {
-      this.player.x = Math.min(this.width * 0.25, 290);
-      this.player.y = Math.max(this.horizonY + 58, this.height * 0.28 + 110);
+      const strikeY = this._getStrikeAnchorY();
+      this.player.x = this.width < 480 ? this.width * 0.22 : Math.min(this.width * 0.25, 290);
+      this.player.y = strikeY + 4;
       this.player.facing = 1;
-      this.enemy.x = Math.max(this.width * 0.75, this.width - 290);
-      this.enemy.y = Math.max(this.horizonY + 54, this.height * 0.27 + 106);
+      this.enemy.x = this.width < 480 ? this.width * 0.78 : Math.max(this.width * 0.75, this.width - 290);
+      this.enemy.y = strikeY;
       this.enemy.baseY = this.enemy.y;
       this.enemy.facing = -1;
     } else {
-      this.player.x = Math.min(this.width - 68, Math.max(68, this.player.x));
-      this.player.y = Math.min(this.height - 130, Math.max(this.horizonY + 54, this.player.y));
-      this.enemy.x = Math.min(this.width - 96, Math.max(96, this.enemy.x));
-      this.enemy.baseY = Math.min(this.height * 0.6, Math.max(this.horizonY + 95, this.height * 0.48));
+      const { sidePad, topBound, bottomBound } = this._getActionBounds();
+      this.player.x = Math.min(this.width - sidePad, Math.max(sidePad, this.player.x));
+      this.player.y = Math.min(bottomBound, Math.max(topBound, this.player.y));
+      const enemyPad = this.width < 480 ? 54 : 96;
+      this.enemy.x = Math.min(this.width - enemyPad, Math.max(enemyPad, this.enemy.x));
+      this.enemy.baseY = Math.min(bottomBound - 40, Math.max(topBound + 24, this.height * 0.48));
     }
     this.playerRig.reset(this.player.x, this.player.y, this.player.facing);
     this.enemyRig.reset(this.enemy.x, this.enemy.y, this.enemy.facing);
@@ -390,11 +418,12 @@ export class CinematicGameCanvas {
       this.timeScale = 0.16;
       this.projectiles = [];
     } else if (mode === 'action') {
+      const { topBound, bottomBound } = this._getActionBounds();
       this.timeScale = 1;
       this.player.x = this.width * 0.24;
-      this.player.y = Math.max(this.horizonY + 120, this.height * 0.62);
-      this.enemy.x = this.width * 0.72;
-      this.enemy.y = Math.max(this.horizonY + 100, this.height * 0.52);
+      this.player.y = Math.min(bottomBound - 12, Math.max(topBound + 40, this.height * 0.62));
+      this.enemy.x = this.width * 0.74;
+      this.enemy.y = Math.min(bottomBound - 40, Math.max(topBound + 24, this.height * 0.48));
       this.enemy.baseY = this.enemy.y;
     } else {
       this.timeScale = 1;
@@ -509,12 +538,14 @@ export class CinematicGameCanvas {
     this.shards = [];
 
     if (this.mode === 'strike') {
-      this.enemy.x = Math.max(this.width * 0.75, this.width - 290);
-      this.enemy.y = Math.max(this.horizonY + 54, this.height * 0.27 + 106);
+      const strikeY = this._getStrikeAnchorY();
+      this.enemy.x = this.width < 480 ? this.width * 0.78 : Math.max(this.width * 0.75, this.width - 290);
+      this.enemy.y = strikeY;
       this.enemy.baseY = this.enemy.y;
     } else {
-      this.enemy.x = this.width * 0.72;
-      this.enemy.y = Math.max(this.horizonY + 100, this.height * 0.5);
+      const { topBound, bottomBound } = this._getActionBounds();
+      this.enemy.x = this.width * 0.74;
+      this.enemy.y = Math.min(bottomBound - 40, Math.max(topBound + 24, this.height * 0.48));
       this.enemy.baseY = this.enemy.y;
     }
     this.enemyRig.reset(this.enemy.x, this.enemy.y, -1);
@@ -702,10 +733,13 @@ export class CinematicGameCanvas {
 
   _spawnShard() {
     if (this.shards.length >= 6) return;
-    const minY = this.horizonY + 75;
-    const maxY = Math.max(minY + 110, this.height - 155);
+    const { sidePad, topBound, bottomBound } = this._getActionBounds();
+    const minX = Math.max(48, sidePad + 12);
+    const maxX = Math.max(minX + 80, this.width - minX);
+    const minY = topBound + 14;
+    const maxY = Math.max(minY + 48, bottomBound - 18);
     this.shards.push({
-      x: 90 + Math.random() * Math.max(100, this.width - 180),
+      x: minX + Math.random() * (maxX - minX),
       y: minY + Math.random() * (maxY - minY),
       phase: Math.random() * Math.PI * 2,
       life: 14,
@@ -831,8 +865,9 @@ export class CinematicGameCanvas {
       this._updateActionMode(dt, rawDt);
     } else if (this.mode === 'strike') {
       // Calm gentle hover during questions so visuals support focus without distraction
+      const strikeY = this._getStrikeAnchorY();
       this.enemy.y = this.enemy.baseY + Math.sin(this.time * 1.4) * 3.5;
-      this.player.y += (Math.max(this.horizonY + 58, this.height * 0.28 + 110) - this.player.y) * Math.min(1, rawDt * 4);
+      this.player.y += (strikeY + 4 - this.player.y) * Math.min(1, rawDt * 4);
       this.player.vx *= 0.88;
       this.player.vy *= 0.88;
       this.playerRig.update(rawDt, this.player.x, this.player.y, 0, 0, 1);
@@ -928,8 +963,9 @@ export class CinematicGameCanvas {
       }
     }
 
-    p.x = Math.min(this.width - 56, Math.max(56, p.x + p.vx * rawDt));
-    p.y = Math.min(this.height - 130, Math.max(this.horizonY + 54, p.y + p.vy * rawDt));
+    const { sidePad, topBound, bottomBound } = this._getActionBounds();
+    p.x = Math.min(this.width - sidePad, Math.max(sidePad, p.x + p.vx * rawDt));
+    p.y = Math.min(bottomBound, Math.max(topBound, p.y + p.vy * rawDt));
     if (Math.abs(p.vx) > 20) p.facing = p.vx >= 0 ? 1 : -1;
 
     // Gentle wake ripples behind flying spacecraft over the ocean
@@ -944,8 +980,10 @@ export class CinematicGameCanvas {
     if (this.enemy.alive) {
       if (!frozen) {
         const prevEx = this.enemy.x;
-        this.enemy.x = this.width * 0.64 + Math.sin(this.time * 0.72) * Math.min(170, this.width * 0.14);
-        this.enemy.y = this.enemy.baseY + Math.cos(this.time * 1.15) * 26;
+        const enemyPad = this.width < 480 ? 54 : 88;
+        const rawEx = this.width * 0.68 + Math.sin(this.time * 0.72) * Math.min(170, this.width * 0.13);
+        this.enemy.x = Math.min(this.width - enemyPad, Math.max(enemyPad, rawEx));
+        this.enemy.y = Math.min(bottomBound - 24, Math.max(topBound + 12, this.enemy.baseY + Math.cos(this.time * 1.15) * (this.height < 460 ? 16 : 26)));
         this.enemy.vx = (this.enemy.x - prevEx) / rawDt;
         this.enemy.facing = this.enemy.x >= p.x ? -1 : 1;
         this.enemyRig.update(rawDt, this.enemy.x, this.enemy.y, this.enemy.vx, 0, this.enemy.facing);
@@ -1594,6 +1632,7 @@ export class CinematicGameCanvas {
       ctx.restore();
     }
 
+    const mobileScale = this._getMobileScale();
     drawVanguardSpacecraft(ctx, {
       x: p.x,
       y: p.y + (p.poweredDown > 0.2 ? p.poweredDown * 12 : 0),
@@ -1607,7 +1646,7 @@ export class CinematicGameCanvas {
       accentColor: PALETTE.cyan,
       hitFlash: p.hitFlash,
       poweredDown: p.poweredDown,
-      scale: 1.0,
+      scale: mobileScale,
       legs: this.playerRig.legs,
     });
 
@@ -1618,7 +1657,7 @@ export class CinematicGameCanvas {
       ctx.shadowColor = p.poweredDown > 0.3 ? 'transparent' : PALETTE.cyan;
       ctx.shadowBlur = p.poweredDown > 0.3 ? 0 : 8;
       ctx.beginPath();
-      ctx.arc(p.x + Math.cos(a) * 44, p.y + Math.sin(a) * 22, 4.0, 0, Math.PI * 2);
+      ctx.arc(p.x + Math.cos(a) * 44 * mobileScale, p.y + Math.sin(a) * 22 * mobileScale, 4.0 * mobileScale, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
@@ -1626,6 +1665,7 @@ export class CinematicGameCanvas {
 
   _drawEnemy(ctx, tier) {
     const e = this.enemy;
+    const mobileScale = this._getMobileScale();
     drawEnemySpacecraft(ctx, {
       x: e.x,
       y: e.y,
@@ -1640,13 +1680,13 @@ export class CinematicGameCanvas {
       isEcho: e.isEcho,
       isHighYield: e.isHighYield,
       hitFlash: e.hitFlash,
-      scale: e.spawnAnim,
+      scale: e.spawnAnim * mobileScale,
     });
 
     if (this.mode === 'action' || this.mode === 'strike') {
-      const barW = Math.max(92, e.radius * 2.0);
-      const barX = e.x - barW / 2;
-      const barY = e.y + 42;
+      const barW = Math.max(76, e.radius * 2.0 * mobileScale);
+      const barX = Math.max(10, Math.min(this.width - barW - 10, e.x - barW / 2));
+      const barY = e.y + 42 * mobileScale;
       ctx.fillStyle = 'rgba(7, 12, 26, 0.88)';
       ctx.fillRect(barX, barY, barW, 8);
       ctx.fillStyle = e.isEcho ? PALETTE.violet : e.isBoss ? PALETTE.gold : e.color;
@@ -1661,46 +1701,56 @@ export class CinematicGameCanvas {
   _renderCrispTextOverlay() {
     const tCtx = this.textCtx;
     if (!tCtx) return;
+    const mobileScale = this._getMobileScale();
+    const pad = 12;
+    const drawClampedText = (txt, x, y, color, shadowOff = 1) => {
+      const halfW = tCtx.measureText(txt).width * 0.5;
+      const cx = Math.max(pad + halfW, Math.min(this.width - pad - halfW, x));
+      const cy = Math.max(20, Math.min(this.height - 16, y));
+      tCtx.fillStyle = 'rgba(4, 10, 22, 0.94)';
+      tCtx.fillText(txt, cx + shadowOff, cy + shadowOff);
+      tCtx.fillStyle = color;
+      tCtx.fillText(txt, cx, cy);
+    };
+
     tCtx.save();
     tCtx.clearRect(0, 0, this.width, this.height);
 
     // 1. Enemy status label (only in action mode)
     if (this.mode === 'action' && this.enemy.alive) {
       const e = this.enemy;
-      const txt = e.isEcho ? '👻 ECHO PHANTOM' : e.isBoss ? '👑 SECTOR BOSS' : 'CLICK OR [E] TO STRIKE';
-      tCtx.font = '700 12px system-ui, -apple-system, sans-serif';
+      const isCompact = this.width <= 768 || this.height <= 500;
+      const txt = e.isEcho
+        ? '👻 ECHO PHANTOM'
+        : e.isBoss
+          ? '👑 SECTOR BOSS'
+          : isCompact
+            ? 'TAP TO STRIKE'
+            : 'CLICK OR [E] TO STRIKE';
+      tCtx.font = `700 ${isCompact ? 11.5 : 12}px system-ui, -apple-system, sans-serif`;
       tCtx.textAlign = 'center';
-      tCtx.fillStyle = 'rgba(4, 10, 22, 0.92)';
-      tCtx.fillText(txt, e.x + 1, e.y + 65);
-      tCtx.fillStyle = '#f4f8ff';
-      tCtx.fillText(txt, e.x, e.y + 64);
+      drawClampedText(txt, e.x, e.y + 62 * mobileScale, '#f4f8ff', 1);
     }
 
     // 2. Crisp Arabic labels above every enemy missile
     if (this.mode === 'action') {
-      tCtx.font = '700 12.5px "Segoe UI", Tahoma, Arial, sans-serif';
+      tCtx.font = `700 ${this.width < 480 ? 11.5 : 12.5}px "Segoe UI", Tahoma, Arial, sans-serif`;
       tCtx.textAlign = 'center';
       for (const proj of this.projectiles) {
         if (!proj.ar) continue;
         const ly = proj.y - proj.radius - 10;
-        tCtx.fillStyle = 'rgba(4, 10, 22, 0.95)';
-        tCtx.fillText(proj.ar, proj.x + 1, ly + 1);
-        tCtx.fillStyle = '#ffffff';
-        tCtx.fillText(proj.ar, proj.x, ly);
+        drawClampedText(proj.ar, proj.x, ly, '#ffffff', 1);
       }
     }
 
     // 3. Rock-steady floating notifications (XP, CRIT, SURRENDERED, freeze banner)
+    const fontScale = this.width < 480 ? 0.84 : 1.0;
     for (const f of this.floaters) {
       tCtx.save();
       tCtx.globalAlpha = Math.min(1, f.life * 1.45);
-      tCtx.font = `800 ${Math.round(17 * f.scale)}px "Segoe UI", Tahoma, system-ui, Arial, sans-serif`;
+      tCtx.font = `800 ${Math.round(17 * f.scale * fontScale)}px "Segoe UI", Tahoma, system-ui, Arial, sans-serif`;
       tCtx.textAlign = 'center';
-      // Crisp dark pill backing on larger status banners for effortless legibility
-      tCtx.fillStyle = 'rgba(4, 10, 22, 0.9)';
-      tCtx.fillText(f.text, f.x + 1.5, f.y + 1.5);
-      tCtx.fillStyle = f.color;
-      tCtx.fillText(f.text, f.x, f.y);
+      drawClampedText(f.text, f.x, f.y, f.color, 1.5);
       tCtx.restore();
     }
 

@@ -11,6 +11,7 @@
     "test": "node --test tests/campaign.test.mjs",
     "test:rtx": "node --test tests/graphics.test.mjs",
     "verify": "node scripts/verify_game.mjs",
-    "verify:rtx": "node scripts/verify_rtx.mjs"
+    "verify:rtx": "node scripts/verify_rtx.mjs",
+    "verify:mobile": "python3 scripts/verify_mobile.py"
   }
 }

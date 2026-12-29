@@ -172,7 +172,7 @@ test('All 9 respectful academic missiles and 3 special power-ups behave determin
       assert.ok(!combined.includes(word), `Disrespectful or outdated term "${word}" found in ${combined}`);
     }
   }
-  assert.ok(UNI_MISSILES.some((m) => m.id === 'morning10am' && m.ar.includes('10 الصبح')));
+  assert.ok(UNI_MISSILES.some((m) => m.id === 'morning10am' && m.ar === 'الامتحان 10 الصبح'));
   assert.equal(resolveBasmaga(() => 0.2).blocked, true);
   assert.equal(resolveBasmaga(() => 0.9).blocked, false);
   assert.ok(pickWeightedMissile(true, () => 0.5).id);

@@ -9,7 +9,7 @@ Interactive **4K WebGL2** action-roguelite study game covering **113 Machine Lea
 
 - **113 Machine Learning Questions** across **12 Sectors** (Focus Core + Past Exam Citadel), plus Survival Raid, Memory Forge, Formula Lab, Exam Gauntlet, and Neural Codex.
 - **Revenge Echo Retention:** Missed or revealed questions return automatically 2–3 encounters later for redemption.
-- **Egyptian Academic Arsenal:** 9 dodgeable challenge missiles (`أعمال السنة`, `محاضرة 10 الصبح`, `كويز مفاجئ`, `تسليم الشيت`, `ميدتيرم مفاجئ`, `الـ F (شيل المادة)`, `سؤال خارج التوقعات`, `سؤال لفة`, `مصاريف السمر كورس`).
+- **Egyptian Academic Arsenal:** 9 dodgeable challenge missiles (`أعمال السنة`, `الامتحان 10 الصبح`, `كويز مفاجئ`, `تسليم الشيت`, `ميدتيرم مفاجئ`, `الـ F (شيل المادة)`, `سؤال خارج التوقعات`, `سؤال لفة`, `مصاريف السمر كورس`).
 - **Tactical Study Aids:**
   - `⚡ حادي بادي [F]` — eliminates two wrong choices.
   - `🎲 البصمجة · تلميح [H]` — reveals an Arabic intuition hint.

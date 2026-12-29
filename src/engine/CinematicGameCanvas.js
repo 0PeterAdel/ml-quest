@@ -163,7 +163,7 @@ export class CinematicGameCanvas {
     this.basmagaArmed = false; // البصمجة lucky shield ring
     this.debuffs = {
       coursework: 0, // أعمال السنة sticky DoT
-      morning10am: 0, // محاضرة 10 الصبح slow
+      morning10am: 0, // الامتحان 10 الصبح slow
       surpriseQuiz: 0, // كويز مفاجئ stun
     };
     this.rippleTimer = 0;
@@ -1079,7 +1079,7 @@ export class CinematicGameCanvas {
       this.floaters.push({ x: p.x, y: p.y - 42, text: '📝 أعمال السنة! (اعمل Dash)', color: proj.color, life: 1.2, vy: -38, scale: 0.96 });
     } else if (proj.id === 'morning10am') {
       this.debuffs.morning10am = 4.5;
-      this.floaters.push({ x: p.x, y: p.y - 42, text: '🕙 بطء 10 الصبح!', color: proj.color, life: 1.2, vy: -38, scale: 0.96 });
+      this.floaters.push({ x: p.x, y: p.y - 42, text: '🕙 بطء الامتحان 10 الصبح!', color: proj.color, life: 1.2, vy: -38, scale: 0.96 });
     } else if (proj.id === 'surpriseQuiz') {
       this.debuffs.surpriseQuiz = 1.25;
       this.floaters.push({ x: p.x, y: p.y - 42, text: '⚡ كويز مفاجئ!', color: proj.color, life: 1.2, vy: -38, scale: 0.96 });

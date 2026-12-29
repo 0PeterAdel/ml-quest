@@ -768,7 +768,7 @@ export class HudController {
     const activeDebuffs = [];
     if (st.freezeTimer > 0) activeDebuffs.push(`<span class="badge badge-cyan ar-text">❄ الوقت متجمّد ${st.freezeTimer.toFixed(1)}s</span>`);
     if (st.debuffs?.coursework > 0) activeDebuffs.push(`<span class="badge badge-gold ar-text">📝 أعمال السنة</span>`);
-    if (st.debuffs?.morning10am > 0) activeDebuffs.push(`<span class="badge badge-cyan ar-text">🕙 بطء 10 الصبح</span>`);
+    if (st.debuffs?.morning10am > 0) activeDebuffs.push(`<span class="badge badge-cyan ar-text">🕙 الامتحان 10 الصبح</span>`);
     if (st.debuffs?.surpriseQuiz > 0) activeDebuffs.push(`<span class="badge badge-crimson ar-text">⚡ كويز مفاجئ</span>`);
 
     const actionPowerupRow = `

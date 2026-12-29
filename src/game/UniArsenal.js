@@ -18,14 +18,14 @@ export const UNI_MISSILES = [
   },
   {
     id: 'morning10am',
-    ar: 'محاضرة 10 الصبح',
+    ar: 'الامتحان 10 الصبح',
     color: '#7cd8ff',
     speed: 185,
     radius: 10,
     weight: 16,
     telegraphSec: 0,
     behavior: 'slow',
-    desc: 'حضور المحاضرة 10 الصبح — يبطئ حركتك لمدة ٤.٥ ثانية',
+    desc: 'الامتحان 10 الصبح — يبطئ حركتك لمدة ٤.٥ ثانية',
   },
   {
     id: 'surpriseQuiz',

@@ -119,6 +119,7 @@ AUDIT_JS = """
     nextBtn: rectOf('[data-act="next"]'),
     modalCard: rectOf('.modal-card'),
     inputFontSize,
+    arenaStage: window.__NEURAL_VANGUARD__?.getArenaStage ? window.__NEURAL_VANGUARD__.getArenaStage() : null,
   };
 }
 """
@@ -167,6 +168,41 @@ def main():
         if not cond:
             failures.append(msg)
             print(f"  [FAIL] {msg}", flush=True)
+
+    def assert_strike_arena_visible(m, label, name, w, h, is_mobile):
+        if not is_mobile:
+            return
+        hud = m["topHud"]
+        deck = m["strikeDeck"]
+        arena = m["arenaStage"]
+        check(hud is not None and deck is not None and arena is not None, f"{name}/{label}: missing hud/deck/arena")
+        if not (hud and deck and arena):
+            return
+        if h <= 500 and w >= 560:
+            # Landscape split-screen: left >= 40% width is pure live arena
+            open_w = deck["left"]
+            check(open_w >= int(w * 0.40), f"{name}/{label}: landscape arena width {open_w}px < 40% of {w}px")
+            check(
+                16 <= arena["player"]["x"] <= open_w - 16 and 16 <= arena["enemy"]["x"] <= open_w - 16,
+                f"{name}/{label}: ships outside left arena (open_w={open_w}, p={arena['player']}, e={arena['enemy']})",
+            )
+            check(
+                arena["player"]["y"] >= hud["bottom"] + 15 and arena["enemy"]["y"] >= hud["bottom"] + 15,
+                f"{name}/{label}: ships under top HUD (hud.bottom={hud['bottom']}, p={arena['player']}, e={arena['enemy']})",
+            )
+        else:
+            # Portrait mobile RPG split: top >= 34% height below single-row HUD is pure live arena
+            open_h = deck["top"] - hud["bottom"]
+            check(hud["height"] <= 54, f"{name}/{label}: top HUD too tall ({hud['height']}px > 54px)")
+            check(open_h >= int(h * 0.34), f"{name}/{label}: open live arena height {open_h}px < 34% of {h}px")
+            check(
+                hud["bottom"] + 15 <= arena["player"]["y"] <= deck["top"] - 20,
+                f"{name}/{label}: player ship obscured (hud.bottom={hud['bottom']}, deck.top={deck['top']}, p={arena['player']})",
+            )
+            check(
+                hud["bottom"] + 15 <= arena["enemy"]["y"] <= deck["top"] - 20,
+                f"{name}/{label}: enemy ship obscured (hud.bottom={hud['bottom']}, deck.top={deck['top']}, e={arena['enemy']})",
+            )
 
     def snap(page, name, label):
         if out_dir and name in ("iphone_14", "small_android", "mobile_landscape", "desktop"):
@@ -259,10 +295,9 @@ def main():
             check(m["visibleEngageBtns"] == 1, f"{name}/action: expected 1 Strike button, got {m['visibleEngageBtns']}")
             if is_mobile:
                 check(m["visibleDashBtns"] == 1, f"{name}/action: expected 1 Dash button on mobile, got {m['visibleDashBtns']}")
-                max_hud_h = 54 if h <= 500 else 100
                 check(
-                    m["topHud"] and m["topHud"]["height"] <= max_hud_h,
-                    f"{name}/action: topHud too tall ({m['topHud']['height']}px > {max_hud_h}px)",
+                    m["topHud"] and m["topHud"]["height"] <= 54,
+                    f"{name}/action: topHud too tall ({m['topHud']['height']}px > 54px)",
                 )
             # Verify Dash & Freeze work without error
             if m["visibleDashBtns"] == 1:
@@ -284,6 +319,7 @@ def main():
                     m["strikeTools"] and m["strikeTools"]["height"] <= 52,
                     f"{name}/strike: strikeTools wrapped too tall ({m['strikeTools']})",
                 )
+            assert_strike_arena_visible(m, "strike", name, w, h, is_mobile)
             snap(page, name, "06_battle_strike")
 
             # 7. Battle Strike Feedback Anchor
@@ -298,9 +334,10 @@ def main():
                 m["nextBtn"] and m["nextBtn"]["bottom"] <= h + 2,
                 f"{name}/feedback: Next button not scrolled into view ({m['nextBtn']} vs vh={h})",
             )
+            assert_strike_arena_visible(m, "feedback", name, w, h, is_mobile)
             snap(page, name, "07_battle_feedback")
 
-            # 8. Written Recall Question (Q#111 -> duel:110) via Codex
+            # 8. Written Recall Question (Q#112 -> duel:111) via Codex
             page.locator('[data-act="overworld"]').click()
             page.wait_for_timeout(200)
             page.locator('[data-act="codex"]').click()
@@ -317,6 +354,7 @@ def main():
             vp_data["screens"]["08_written"] = m
             check(m["docOverflow"] <= 0, f"{name}/written: docOverflow={m['docOverflow']}")
             check(len(m["overflows"]) == 0, f"{name}/written: overflows={m['overflows']}")
+            assert_strike_arena_visible(m, "written", name, w, h, is_mobile)
             snap(page, name, "08_written")
 
             # 9. PlayTennis Final Boss (Q#113 -> duel:112) + Solve -> Debrief
@@ -338,6 +376,7 @@ def main():
             check(len(m["overflows"]) == 0, f"{name}/playtennis: overflows={m['overflows']}")
             if is_mobile and w <= 768:
                 check(m["inputFontSize"] >= 16, f"{name}/playtennis: input font-size {m['inputFontSize']} < 16px")
+            assert_strike_arena_visible(m, "playtennis", name, w, h, is_mobile)
             snap(page, name, "09_playtennis")
 
             # Solve PlayTennis Boss -> Debrief modal

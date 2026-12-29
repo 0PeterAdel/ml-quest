@@ -725,21 +725,21 @@ export class HudController {
     const topHud = `
       <div class="battle-hud-top interactive">
         <div class="hud-group hud-primary">
-          <button class="btn btn-sm btn-ghost" data-act="overworld">⏸ Map</button>
+          <button class="btn btn-sm btn-ghost hud-map-btn" data-act="overworld" title="Back to Sector Map" aria-label="Sector Map">⏸<span class="hud-btn-text"> Map</span></button>
           <strong class="hud-title">${esc(run.meta.title)}</strong>
-          <span class="badge badge-cyan">Q ${enc.index + 1}/${enc.total}</span>
-          ${enc.slot.isEcho ? '<span class="badge badge-violet">👻 ECHO</span>' : ''}
-          ${enc.slot.isBoss ? '<span class="badge badge-gold">👑 BOSS</span>' : ''}
+          <span class="badge badge-cyan hud-q-badge">Q ${enc.index + 1}/${enc.total}</span>
+          ${enc.slot.isEcho ? '<span class="badge badge-violet" title="Revenge Echo">👻<span class="hud-btn-text"> ECHO</span></span>' : ''}
+          ${enc.slot.isBoss ? '<span class="badge badge-gold" title="Sector Boss">👑<span class="hud-btn-text"> BOSS</span></span>' : ''}
         </div>
         <div class="hud-group hud-secondary">
           ${run.meta.isExam ? '<span class="badge badge-gold">EXAM</span>' : `<span class="shields" title="Shields">${shieldStr}</span>`}
-          ${run.combo >= 2 ? `<span class="badge badge-gold">🔥 x${run.combo}${run.combo >= 3 ? '<span class="kbd-hint"> OVERDRIVE</span>' : ''}</span>` : ''}
-          <div class="overdrive-wrap">
+          ${run.combo >= 2 ? `<span class="badge badge-gold">🔥x${run.combo}${run.combo >= 3 ? '<span class="kbd-hint"> OVERDRIVE</span>' : ''}</span>` : ''}
+          <div class="overdrive-wrap" title="Overdrive">
             <span>⚡</span>
             <div class="overdrive-bar"><span data-od-fill style="width:${Math.round(run.overdrive)}%"></span></div>
             <span data-od-pct>${Math.round(run.overdrive)}%</span>
           </div>
-          <button class="btn btn-sm" data-act="pace">${this.manager.save.paceMode === 'turbo' ? '⚡ Turbo' : '🎮 Action'}</button>
+          <button class="btn btn-sm hud-pace-btn" data-act="pace" title="Toggle Action / Turbo Pace">${this.manager.save.paceMode === 'turbo' ? '⚡<span class="hud-btn-text"> Turbo</span>' : '🎮<span class="hud-btn-text"> Action</span>'}</button>
           ${this._renderFxControls('desktop-hud-only')}
           ${this._renderFsButton('desktop-hud-only')}
           <button class="btn btn-sm" data-act="mute" aria-label="Toggle Sound">${this.sound.muted ? '🔇' : '🔊'}</button>
@@ -815,6 +815,7 @@ export class HudController {
 
     return `
       <div class="strike-deck ${enc.slot.isEcho ? 'echo-mode' : ''} ${this.lastOutcome ? 'strike-deck--answered' : ''}">
+        <div class="sheet-handle" aria-hidden="true"></div>
         <div class="strike-meta">
           <div class="hud-group strike-badges">
             <span class="badge badge-cyan">${esc(q.topicName)}</span>
@@ -842,7 +843,13 @@ export class HudController {
   _renderOptionsBody(enc) {
     const q = enc.question;
     const locked = Boolean(this.lastOutcome);
-    const colsClass = q.o.length === 2 ? 'options-grid options-grid--tf' : 'options-grid';
+    const maxOptLen = Math.max(0, ...q.o.map((s) => String(s || '').length));
+    const colsClass =
+      q.o.length === 2
+        ? 'options-grid options-grid--tf'
+        : q.o.length <= 4 && maxOptLen <= 28
+          ? 'options-grid options-grid--compact-2col'
+          : 'options-grid';
 
     const opts = enc.slot.optionOrder
       .map((origIdx, displayIdx) => {

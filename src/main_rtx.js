@@ -57,6 +57,7 @@ function boot() {
       currentId: manager.getCurrentEncounter()?.question?.id ?? null,
       graphics: canvasEngine.getGraphicsStats(),
     }),
+    getArenaStage: () => canvasEngine.getArenaStage(),
   };
 }
 

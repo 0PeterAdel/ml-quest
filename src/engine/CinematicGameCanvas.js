@@ -278,22 +278,75 @@ export class CinematicGameCanvas {
   }
 
   _getMobileScale() {
+    if (this.height <= 500 && this.width >= 560) return 0.72;
     if (this.width < 480 || this.height < 460) return 0.78;
     if (this.width < 768) return 0.88;
     return 1.0;
   }
 
-  _getStrikeAnchorY() {
-    if (this.height <= 500) return Math.max(84, this.height * 0.26);
-    if (this.width <= 768) return Math.max(132, Math.min(this.height * 0.23, 185));
-    return Math.max(this.horizonY + 54, this.height * 0.27 + 106);
+  _isLandscapeSplit() {
+    return this.height <= 500 && this.width >= 560;
+  }
+
+  _getStrikeStage() {
+    if (this._isLandscapeSplit()) {
+      const right = Math.round(this.width * 0.44);
+      const top = 44;
+      const bottom = this.height - 10;
+      const y = Math.round(top + (bottom - top) * 0.52);
+      return {
+        left: 0,
+        right,
+        top,
+        bottom,
+        playerX: Math.round(right * 0.26),
+        enemyX: Math.round(right * 0.74),
+        y,
+      };
+    }
+    if (this.width <= 768) {
+      const top = 46;
+      const bottom = Math.round(this.height * 0.44);
+      const y = Math.round(top + (bottom - top) * 0.56);
+      return {
+        left: 0,
+        right: this.width,
+        top,
+        bottom,
+        playerX: Math.round(this.width * 0.24),
+        enemyX: Math.round(this.width * 0.76),
+        y,
+      };
+    }
+    const y = Math.max(this.horizonY + 54, this.height * 0.27 + 106);
+    return {
+      left: 0,
+      right: this.width,
+      top: 56,
+      bottom: Math.round(this.height * 0.52),
+      playerX: Math.min(this.width * 0.25, 290),
+      enemyX: Math.max(this.width * 0.75, this.width - 290),
+      y,
+    };
+  }
+
+  getArenaStage() {
+    return {
+      mode: this.mode,
+      width: this.width,
+      height: this.height,
+      horizonY: this.horizonY,
+      stage: this._getStrikeStage(),
+      player: { x: Math.round(this.player.x), y: Math.round(this.player.y) },
+      enemy: { x: Math.round(this.enemy.x), y: Math.round(this.enemy.y), alive: this.enemy.alive },
+    };
   }
 
   _getActionBounds() {
     const compact = this.width <= 768 || this.height <= 500;
     const sidePad = this.width < 480 ? 36 : 56;
     const topBound = compact
-      ? Math.max(this.height <= 500 ? 78 : 112, this.horizonY + 18)
+      ? Math.max(this.height <= 500 ? 74 : 96, this.horizonY + 18)
       : this.horizonY + 54;
     const bottomPad = compact ? 96 : 130;
     const bottomBound = Math.max(topBound + 72, this.height - bottomPad);
@@ -305,7 +358,7 @@ export class CinematicGameCanvas {
     const rect = this.displayCanvas.getBoundingClientRect();
     this.width = Math.max(320, rect.width || window.innerWidth);
     this.height = Math.max(320, rect.height || window.innerHeight);
-    this.horizonY = Math.round(this.height * (this.width <= 768 && this.height > 500 ? 0.36 : 0.44));
+    this.horizonY = Math.round(this.height * (this.width <= 768 && this.height > 500 ? 0.29 : 0.44));
     this.dpr = Math.min(tier.dprCap, window.devicePixelRatio || 1);
 
     const bw = Math.floor(this.width * this.dpr);
@@ -354,12 +407,12 @@ export class CinematicGameCanvas {
       this.enemy.baseY = this.enemy.y;
       this.enemy.facing = -1;
     } else if (this.mode === 'strike') {
-      const strikeY = this._getStrikeAnchorY();
-      this.player.x = this.width < 480 ? this.width * 0.22 : Math.min(this.width * 0.25, 290);
-      this.player.y = strikeY + 4;
+      const stage = this._getStrikeStage();
+      this.player.x = stage.playerX;
+      this.player.y = stage.y + 4;
       this.player.facing = 1;
-      this.enemy.x = this.width < 480 ? this.width * 0.78 : Math.max(this.width * 0.75, this.width - 290);
-      this.enemy.y = strikeY;
+      this.enemy.x = stage.enemyX;
+      this.enemy.y = stage.y;
       this.enemy.baseY = this.enemy.y;
       this.enemy.facing = -1;
     } else {
@@ -538,9 +591,9 @@ export class CinematicGameCanvas {
     this.shards = [];
 
     if (this.mode === 'strike') {
-      const strikeY = this._getStrikeAnchorY();
-      this.enemy.x = this.width < 480 ? this.width * 0.78 : Math.max(this.width * 0.75, this.width - 290);
-      this.enemy.y = strikeY;
+      const stage = this._getStrikeStage();
+      this.enemy.x = stage.enemyX;
+      this.enemy.y = stage.y;
       this.enemy.baseY = this.enemy.y;
     } else {
       const { topBound, bottomBound } = this._getActionBounds();
@@ -865,9 +918,9 @@ export class CinematicGameCanvas {
       this._updateActionMode(dt, rawDt);
     } else if (this.mode === 'strike') {
       // Calm gentle hover during questions so visuals support focus without distraction
-      const strikeY = this._getStrikeAnchorY();
+      const stage = this._getStrikeStage();
       this.enemy.y = this.enemy.baseY + Math.sin(this.time * 1.4) * 3.5;
-      this.player.y += (strikeY + 4 - this.player.y) * Math.min(1, rawDt * 4);
+      this.player.y += (stage.y + 4 - this.player.y) * Math.min(1, rawDt * 4);
       this.player.vx *= 0.88;
       this.player.vy *= 0.88;
       this.playerRig.update(rawDt, this.player.x, this.player.y, 0, 0, 1);
@@ -1703,14 +1756,21 @@ export class CinematicGameCanvas {
     if (!tCtx) return;
     const mobileScale = this._getMobileScale();
     const pad = 12;
+    const isStrike = this.mode === 'strike';
+    const stage = isStrike ? this._getStrikeStage() : { left: 0, right: this.width, top: 20, bottom: this.height - 16 };
     const drawClampedText = (txt, x, y, color, shadowOff = 1) => {
-      const halfW = tCtx.measureText(txt).width * 0.5;
-      const cx = Math.max(pad + halfW, Math.min(this.width - pad - halfW, x));
-      const cy = Math.max(20, Math.min(this.height - 16, y));
+      const maxW = Math.max(80, stage.right - stage.left - pad * 2);
+      const halfW = Math.min(maxW, tCtx.measureText(txt).width) * 0.5;
+      const minX = stage.left + pad + halfW;
+      const maxX = Math.max(minX, stage.right - pad - halfW);
+      const minY = stage.top + 14;
+      const maxY = Math.max(minY, stage.bottom - 10);
+      const cx = Math.max(minX, Math.min(maxX, x));
+      const cy = Math.max(minY, Math.min(maxY, y));
       tCtx.fillStyle = 'rgba(4, 10, 22, 0.94)';
-      tCtx.fillText(txt, cx + shadowOff, cy + shadowOff);
+      tCtx.fillText(txt, cx + shadowOff, cy + shadowOff, maxW);
       tCtx.fillStyle = color;
-      tCtx.fillText(txt, cx, cy);
+      tCtx.fillText(txt, cx, cy, maxW);
     };
 
     tCtx.save();

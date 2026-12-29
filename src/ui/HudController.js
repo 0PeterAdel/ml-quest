@@ -164,7 +164,7 @@ export class HudController {
       return;
     }
 
-    if (this.view === 'battle' && e.key.toLowerCase() === 'r') {
+    if (this.view === 'battle' && (e.code === 'KeyF' || e.key.toLowerCase() === 'f')) {
       e.preventDefault();
       this.usePostponeExam();
       return;
@@ -180,7 +180,7 @@ export class HudController {
         this.toggleStar();
         return;
       }
-      if (key === 'f' && !this.lastOutcome) {
+      if ((e.code === 'KeyR' || key === 'r') && !this.lastOutcome) {
         this.useFilter50();
         return;
       }
@@ -774,7 +774,7 @@ export class HudController {
     const actionPowerupRow = `
       <div class="powerup-strip">
         <button class="btn btn-sm" data-act="postpone" title="تجميد الوقت والأمواج (غير محدود)">
-          ❄ <span class="ar-text">تأجيل الامتحان</span> [R]
+          ❄ <span class="ar-text">تأجيل الامتحان</span> [F]
         </button>
         ${activeDebuffs.join('')}
       </div>
@@ -849,8 +849,8 @@ export class HudController {
             ${enc.slot.isEcho ? '<span class="badge badge-violet">👻 REVENGE ECHO · REDEMPTION</span>' : ''}
           </div>
           <div class="strike-tools">
-            ${showFilterBtn ? `<button class="btn btn-sm" data-act="filter50" title="حادي بادي: يحذف اختيارين غلط">⚡ <span class="ar-text">حادي بادي</span> (${run.charges.filter50}) [F]</button>` : ''}
-            <button class="btn btn-sm" data-act="postpone" title="تجميد الوقت والأمواج (غير محدود)">❄ <span class="ar-text">تأجيل الامتحان</span> [R]</button>
+            ${showFilterBtn ? `<button class="btn btn-sm" data-act="filter50" title="حادي بادي: يحذف اختيارين غلط">⚡ <span class="ar-text">حادي بادي</span> (${run.charges.filter50}) [R]</button>` : ''}
+            <button class="btn btn-sm" data-act="postpone" title="تجميد الوقت والأمواج (غير محدود)">❄ <span class="ar-text">تأجيل الامتحان</span> [F]</button>
             ${showHintBtn ? `<button class="btn btn-sm btn-gold" data-act="hint" title="Hint via البصمجة">🎲 <span class="ar-text">البصمجة · تلميح</span> (${run.charges.hintScan}) [H]</button>` : ''}
             ${!this.lastOutcome ? `<button class="btn btn-sm btn-surrender" data-act="dua" ${pwr.duaCharges <= 0 ? 'disabled' : ''} title="Auto-rescues on lethal hit or click for shield restore">🤲 <span class="ar-text">دعاء الوالدين</span> (${pwr.duaCharges})</button>` : ''}
             ${!this.lastOutcome ? `<button class="btn btn-sm btn-surrender ${enc.slot.hintUsed ? 'highlighted' : ''}" data-act="surrender" title="Give up on this question (0 XP) and reveal the answer">🏳 Reveal (0 XP)</button>` : ''}

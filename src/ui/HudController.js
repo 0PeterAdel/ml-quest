@@ -164,7 +164,7 @@ export class HudController {
       return;
     }
 
-    if (this.view === 'battle' && e.key.toLowerCase() === 'r') {
+    if (this.view === 'battle' && (e.code === 'KeyF' || e.key.toLowerCase() === 'f')) {
       e.preventDefault();
       this.usePostponeExam();
       return;
@@ -180,7 +180,7 @@ export class HudController {
         this.toggleStar();
         return;
       }
-      if (key === 'f' && !this.lastOutcome) {
+      if ((e.code === 'KeyR' || key === 'r') && !this.lastOutcome) {
         this.useFilter50();
         return;
       }
@@ -352,6 +352,34 @@ export class HudController {
 
   refreshHudBar() {
     if (this.view === 'battle') this.render();
+  }
+
+  triggerDefeatScreen() {
+    const step = this.manager.advanceEncounter();
+    if (step.done) {
+      this.debriefData = step;
+      this.view = 'debrief';
+      this.engine.setMode('overworld');
+      this.sound.playDefeat();
+      this.render();
+    }
+  }
+
+  borrowShieldsAndContinue() {
+    const res = this.manager.borrowShields(3);
+    if (!res) return;
+    this.sound.playRelicPick();
+    this.debriefData = null;
+    this.view = 'battle';
+    this.engine.syncPlayerStats({
+      hp: res.hp,
+      combo: this.manager.activeRun.combo,
+      overdrive: this.manager.activeRun.overdrive,
+    });
+    this._prepareEncounter();
+    if (typeof this.engine.triggerBorrowFX === 'function') {
+      this.engine.triggerBorrowFX(res.borrowedCount);
+    }
   }
 
   pickOption(origIdx) {
@@ -740,13 +768,13 @@ export class HudController {
     const activeDebuffs = [];
     if (st.freezeTimer > 0) activeDebuffs.push(`<span class="badge badge-cyan ar-text">❄ الوقت متجمّد ${st.freezeTimer.toFixed(1)}s</span>`);
     if (st.debuffs?.coursework > 0) activeDebuffs.push(`<span class="badge badge-gold ar-text">📝 أعمال السنة</span>`);
-    if (st.debuffs?.morning10am > 0) activeDebuffs.push(`<span class="badge badge-cyan ar-text">🕙 بطء 10 الصبح</span>`);
+    if (st.debuffs?.morning10am > 0) activeDebuffs.push(`<span class="badge badge-cyan ar-text">🕙 الامتحان 10 الصبح</span>`);
     if (st.debuffs?.surpriseQuiz > 0) activeDebuffs.push(`<span class="badge badge-crimson ar-text">⚡ كويز مفاجئ</span>`);
 
     const actionPowerupRow = `
       <div class="powerup-strip">
         <button class="btn btn-sm" data-act="postpone" title="تجميد الوقت والأمواج (غير محدود)">
-          ❄ <span class="ar-text">تأجيل الامتحان</span> [R]
+          ❄ <span class="ar-text">تأجيل الامتحان</span> [F]
         </button>
         ${activeDebuffs.join('')}
       </div>
@@ -821,8 +849,8 @@ export class HudController {
             ${enc.slot.isEcho ? '<span class="badge badge-violet">👻 REVENGE ECHO · REDEMPTION</span>' : ''}
           </div>
           <div class="strike-tools">
-            ${showFilterBtn ? `<button class="btn btn-sm" data-act="filter50" title="حادي بادي: يحذف اختيارين غلط">⚡ <span class="ar-text">حادي بادي</span> (${run.charges.filter50}) [F]</button>` : ''}
-            <button class="btn btn-sm" data-act="postpone" title="تجميد الوقت والأمواج (غير محدود)">❄ <span class="ar-text">تأجيل الامتحان</span> [R]</button>
+            ${showFilterBtn ? `<button class="btn btn-sm" data-act="filter50" title="حادي بادي: يحذف اختيارين غلط">⚡ <span class="ar-text">حادي بادي</span> (${run.charges.filter50}) [R]</button>` : ''}
+            <button class="btn btn-sm" data-act="postpone" title="تجميد الوقت والأمواج (غير محدود)">❄ <span class="ar-text">تأجيل الامتحان</span> [F]</button>
             ${showHintBtn ? `<button class="btn btn-sm btn-gold" data-act="hint" title="Hint via البصمجة">🎲 <span class="ar-text">البصمجة · تلميح</span> (${run.charges.hintScan}) [H]</button>` : ''}
             ${!this.lastOutcome ? `<button class="btn btn-sm btn-surrender" data-act="dua" ${pwr.duaCharges <= 0 ? 'disabled' : ''} title="Auto-rescues on lethal hit or click for shield restore">🤲 <span class="ar-text">دعاء الوالدين</span> (${pwr.duaCharges})</button>` : ''}
             ${!this.lastOutcome ? `<button class="btn btn-sm btn-surrender ${enc.slot.hintUsed ? 'highlighted' : ''}" data-act="surrender" title="Give up on this question (0 XP) and reveal the answer">🏳 Reveal (0 XP)</button>` : ''}
@@ -1036,12 +1064,27 @@ export class HudController {
             <div class="summary-stat"><strong style="color:var(--violet);">${d.shards}</strong><span>Shards Collected</span></div>
           </div>
 
+          ${
+            !d.victory
+              ? `
+                <div style="margin:14px 0;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,209,102,0.55);background:rgba(56,40,14,0.45);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                  <div class="ar-text" style="color:#fff2cc;font-size:15px;">
+                    <strong>خلصت المحاولات؟</strong> تقدر تستلف دروع من غير حد وتكمّل من مكانك، أو تعيد الجولة من الأول.
+                    ${run.borrowedCount > 0 ? `<br><small style="color:#ffe299;">تم الاستلاف ${run.borrowedCount} مرة — كمّل المذاكرة!</small>` : ''}
+                  </div>
+                  <button class="btn btn-gold" data-act="borrow-shields">📱 <span class="ar-text">سلفني شكراً (+3 دروع وكمّل)</span></button>
+                </div>
+              `
+              : ''
+          }
+
           ${draftHtml}
 
           <div class="anchor-actions" style="justify-content:space-between;margin-top:20px;">
             <button class="btn" data-act="overworld">← Sector Map</button>
             ${this._renderCreatorSignature('Made by Mr. Peter')}
             <div class="hud-group">
+              ${!d.victory ? `<button class="btn" data-act="restart-run">↻ <span class="ar-text">إعادة من الأول</span></button>` : ''}
               ${d.missedIds.length ? `<button class="btn btn-danger" data-act="retry-missed">↻ Retry ${d.missedIds.length} Missed</button>` : ''}
               <button class="btn btn-primary" data-act="start:${recNext}">▶ Next Sector</button>
             </div>
@@ -1148,6 +1191,8 @@ export class HudController {
         else if (act === 'reveal-written') this.revealWritten();
         else if (act === 'submit-pt') this.submitPlayTennis();
         else if (act === 'next') this.nextEncounter();
+        else if (act === 'borrow-shields') this.borrowShieldsAndContinue();
+        else if (act === 'restart-run' && this.manager.activeRun) this.startMode(this.manager.activeRun.modeId);
         else if (act === 'retry-missed' && this.debriefData) this.startMode('retry', this.debriefData.missedIds);
         else if (act.startsWith('start:')) this.startMode(act.slice(6));
         else if (act.startsWith('duel:')) {

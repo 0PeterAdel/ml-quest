@@ -172,7 +172,7 @@ test('All 9 respectful academic missiles and 3 special power-ups behave determin
       assert.ok(!combined.includes(word), `Disrespectful or outdated term "${word}" found in ${combined}`);
     }
   }
-  assert.ok(UNI_MISSILES.some((m) => m.id === 'morning10am' && m.ar.includes('10 الصبح')));
+  assert.ok(UNI_MISSILES.some((m) => m.id === 'morning10am' && m.ar === 'الامتحان 10 الصبح'));
   assert.equal(resolveBasmaga(() => 0.2).blocked, true);
   assert.equal(resolveBasmaga(() => 0.9).blocked, false);
   assert.ok(pickWeightedMissile(true, () => 0.5).id);
@@ -205,4 +205,30 @@ test('All 9 respectful academic missiles and 3 special power-ups behave determin
   const saved = cmBlock.applyArenaMissileEffect('gradeF');
   assert.equal(saved.duaRescued, true);
   assert.equal(cmBlock.activeRun.hp, 2);
+});
+
+test('borrowShields (سلفني شكراً) grants unlimited continues and resumes from current spot', () => {
+  const cm = new CampaignManager(QUESTIONS, createMemoryStorage(), () => 0.4);
+  cm.startRun('p0');
+  cm.activeRun.powerups.duaCharges = 0; // disable auto-rescue so defeat triggers
+
+  for (let cycle = 1; cycle <= 3; cycle += 1) {
+    cm.activeRun.hp = 1;
+    const enc = cm.getCurrentEncounter();
+    const wrongIdx = enc.question.o.findIndex((_, i) => !enc.question.k.includes(i));
+    cm.gradeSelection([wrongIdx], 2000);
+    assert.equal(cm.activeRun.hp, 0);
+
+    const endState = cm.advanceEncounter();
+    assert.equal(endState.done, true);
+    assert.equal(endState.victory, false);
+
+    const prevPos = cm.activeRun.pos;
+    const borrowed = cm.borrowShields(3);
+    assert.equal(borrowed.ok, true);
+    assert.equal(borrowed.hp, 3);
+    assert.equal(borrowed.borrowedCount, cycle);
+    assert.equal(cm.activeRun.finished, false);
+    assert.equal(cm.activeRun.pos, prevPos + 1);
+  }
 });

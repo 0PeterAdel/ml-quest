@@ -410,6 +410,7 @@ export class CampaignManager {
         postponeCharges: 1,
         shardCounter: 0,
       },
+      borrowedCount: 0,
       finished: false,
       victory: false,
       startedAt: Date.now(),
@@ -488,6 +489,31 @@ export class CampaignManager {
     this.activeRun.hp = Math.max(2, this.activeRun.hp);
     this.persist();
     return true;
+  }
+
+  /**
+   * Unlimited "سلفني شكراً" continue option when shields run out.
+   * Restores shields and resumes the active run right where the player left off.
+   */
+  borrowShields(amount = 3) {
+    const run = this.activeRun;
+    if (!run || run.victory) return null;
+
+    run.finished = false;
+    run.hp = Math.max(amount, run.maxHp);
+    run.borrowedCount = (run.borrowedCount || 0) + 1;
+
+    const currentSlot = run.queue[run.pos];
+    const lastRes = run.results[run.results.length - 1];
+    const currentAlreadyAnswered = Boolean(
+      currentSlot && lastRes && lastRes.qId === currentSlot.qId && lastRes.isEcho === currentSlot.isEcho
+    );
+    if (currentAlreadyAnswered && run.pos + 1 < run.queue.length) {
+      run.pos += 1;
+    }
+
+    this.persist();
+    return { ok: true, hp: run.hp, borrowedCount: run.borrowedCount };
   }
 
   /** Apply arena effects for the 9 Egyptian University missiles cleanly. */

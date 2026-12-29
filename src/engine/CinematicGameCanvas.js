@@ -163,7 +163,7 @@ export class CinematicGameCanvas {
     this.basmagaArmed = false; // البصمجة lucky shield ring
     this.debuffs = {
       coursework: 0, // أعمال السنة sticky DoT
-      morning10am: 0, // محاضرة 10 الصبح slow
+      morning10am: 0, // الامتحان 10 الصبح slow
       surpriseQuiz: 0, // كويز مفاجئ stun
     };
     this.rippleTimer = 0;
@@ -463,6 +463,25 @@ export class CinematicGameCanvas {
       life: 1.9,
       vy: -34,
       scale: 1.25,
+    });
+  }
+
+  /** Show golden ripple decal and crisp unblurred banner when borrowing shields ("سلفني شكراً"). */
+  triggerBorrowFX(count = 1) {
+    this.projectiles = [];
+    this.player.poweredDown = 0;
+    this.player.invuln = 1.2;
+    this._emitRing(this.player.x, this.player.y, 14, 150, '#ffd166', 0.72);
+    this._addDecal(this.player.x, this.player.y + 34, 130, '#ffd166', 'duaRune', 2.8);
+    this._emitContactParticles(this.player.x, this.player.y, 'spark', 28, '#ffd166');
+    this.floaters.push({
+      x: this.width * 0.5,
+      y: this.height * 0.44,
+      text: `📱 سلفني شكراً! +3 دروع (#${count})`,
+      color: '#ffe599',
+      life: 1.7,
+      vy: -32,
+      scale: 1.16,
     });
   }
 
@@ -1060,7 +1079,7 @@ export class CinematicGameCanvas {
       this.floaters.push({ x: p.x, y: p.y - 42, text: '📝 أعمال السنة! (اعمل Dash)', color: proj.color, life: 1.2, vy: -38, scale: 0.96 });
     } else if (proj.id === 'morning10am') {
       this.debuffs.morning10am = 4.5;
-      this.floaters.push({ x: p.x, y: p.y - 42, text: '🕙 بطء 10 الصبح!', color: proj.color, life: 1.2, vy: -38, scale: 0.96 });
+      this.floaters.push({ x: p.x, y: p.y - 42, text: '🕙 بطء الامتحان 10 الصبح!', color: proj.color, life: 1.2, vy: -38, scale: 0.96 });
     } else if (proj.id === 'surpriseQuiz') {
       this.debuffs.surpriseQuiz = 1.25;
       this.floaters.push({ x: p.x, y: p.y - 42, text: '⚡ كويز مفاجئ!', color: proj.color, life: 1.2, vy: -38, scale: 0.96 });

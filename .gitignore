@@ -1,0 +1,9 @@
+node_modules/
+.DS_Store
+_site/
+*.log
+.env
+.env.*
+dist/
+scripts/verify_*.mjs
+scripts/extract_questions.py

@@ -1,0 +1,16 @@
+{
+  "name": "neural-vanguard-ml",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "NEURAL VANGUARD: ML Dungeon — 60 FPS HTML5 Canvas Action-Roguelite for mastering 113 Machine Learning exam questions.",
+  "scripts": {
+    "extract": "python3 scripts/extract_questions.py",
+    "build": "node scripts/build_singlefile.mjs",
+    "build:rtx": "node scripts/build_rtx_singlefile.mjs",
+    "test": "node --test tests/campaign.test.mjs",
+    "test:rtx": "node --test tests/graphics.test.mjs",
+    "verify": "node scripts/verify_game.mjs",
+    "verify:rtx": "node scripts/verify_rtx.mjs"
+  }
+}
